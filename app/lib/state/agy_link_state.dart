@@ -436,7 +436,7 @@ class AgyLinkController extends Notifier<AgyLinkState> {
       final decoded = res.text.trim().isNotEmpty ? jsonDecode(res.text) : <String, dynamic>{};
       final map = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
       if (res.statusCode < 200 || res.statusCode >= 300 || map['ok'] == false) {
-        final msg = map['error']?.toString() ?? 'Request failed (HTTP ${res.statusCode})';
+        final msg = map['error']?.toString() ?? map['code']?.toString() ?? 'Request failed (HTTP ${res.statusCode})';
         state = state.copyWith(busy: false, error: msg);
         return map;
       }
@@ -532,6 +532,31 @@ class AgyLinkController extends Notifier<AgyLinkState> {
   }
 
   Future<Map<String, dynamic>?> syncEcosystem() => _post('/plugins/agy-link/ecosystem/sync', const {});
+
+  Future<Map<String, dynamic>?> installCli() async {
+    final conn = _httpConn();
+    if (conn == null) return null;
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final res = await conn.postJson('/plugins/agy-link/cli/install', const {}, timeout: const Duration(minutes: 5));
+      if (!ref.mounted) return null;
+      final decoded = res.text.trim().isNotEmpty ? jsonDecode(res.text) : <String, dynamic>{};
+      final map = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+      if (res.statusCode < 200 || res.statusCode >= 300 || map['ok'] == false) {
+        final msg = map['error']?.toString() ?? map['code']?.toString() ?? 'Install failed (HTTP ${res.statusCode})';
+        state = state.copyWith(busy: false, error: msg);
+        return map;
+      }
+      await refresh(quiet: true);
+      ref.invalidate(modelCatalogProvider);
+      if (ref.mounted) state = state.copyWith(busy: false);
+      return map;
+    } catch (e) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(busy: false, error: '$e');
+      return null;
+    }
+  }
 }
 
 final agyLinkProvider = NotifierProvider<AgyLinkController, AgyLinkState>(AgyLinkController.new);

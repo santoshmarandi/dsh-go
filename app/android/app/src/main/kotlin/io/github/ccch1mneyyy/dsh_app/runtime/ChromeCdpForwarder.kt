@@ -64,17 +64,22 @@ class ChromeCdpForwarder(private val context: Context) {
             return status() + ("ok" to true) + ("external" to true)
         }
 
-        if (!isAdbPaired()) {
+        val tcp5555Open = isLoopbackTcpOpen(DEFAULT_ADB_TCP_PORT)
+        if (!isAdbPaired() && !tcp5555Open) {
             val msg = "Wireless Debugging ADB is not paired yet. Pair ADB in Phone Control settings or run adb forward in Termux."
             lastError = msg
             return mapOf("ok" to false, "error" to msg)
         }
 
         val adb = createManager()
-        val connected = connectAdb(adb)
+        val connected = connectAdb(adb, allowTcpFallback = tcp5555Open)
         if (!connected) {
             runCatching { adb.disconnect() }
-            val msg = "Could not connect to local Wireless Debugging ADB. Ensure Wireless Debugging is enabled."
+            val msg = if (!isAdbPaired() && tcp5555Open) {
+                "Could not authorize local ADB on 127.0.0.1:$DEFAULT_ADB_TCP_PORT. Accept any USB/ADB debugging prompt on screen or pair Wireless Debugging in Phone Control."
+            } else {
+                "Could not connect to local Wireless Debugging ADB. Ensure Wireless Debugging is enabled."
+            }
             lastError = msg
             return mapOf("ok" to false, "error" to msg)
         }
@@ -156,12 +161,27 @@ class ChromeCdpForwarder(private val context: Context) {
         override fun getDeviceName(): String = "dsh-app"
     }
 
-    private fun connectAdb(adb: AbsAdbConnectionManager): Boolean {
-        val discoveredPort = discoverTlsPort()
-        if (discoveredPort != null && runCatching { adb.connect("127.0.0.1", discoveredPort) }.getOrDefault(false)) {
+    private fun isLoopbackTcpOpen(tcpPort: Int): Boolean = runCatching {
+        Socket().use { s ->
+            s.connect(java.net.InetSocketAddress("127.0.0.1", tcpPort), 300)
+            true
+        }
+    }.getOrDefault(false)
+
+    private fun connectAdb(adb: AbsAdbConnectionManager, allowTcpFallback: Boolean = false): Boolean {
+        if (isAdbPaired()) {
+            val discoveredPort = discoverTlsPort()
+            if (discoveredPort != null && runCatching { adb.connect("127.0.0.1", discoveredPort) }.getOrDefault(false)) {
+                return true
+            }
+            if (runCatching { adb.autoConnect(context, TimeUnit.SECONDS.toMillis(6)) }.getOrDefault(false) || adb.isConnected) {
+                return true
+            }
+        }
+        if (allowTcpFallback && runCatching { adb.connect("127.0.0.1", DEFAULT_ADB_TCP_PORT) }.getOrDefault(false)) {
             return true
         }
-        return runCatching { adb.autoConnect(context, TimeUnit.SECONDS.toMillis(6)) }.getOrDefault(false) || adb.isConnected
+        return adb.isConnected
     }
 
     private fun discoverTlsPort(): Int? {
@@ -279,6 +299,7 @@ class ChromeCdpForwarder(private val context: Context) {
 
     companion object {
         const val DEFAULT_PORT = 9222
+        const val DEFAULT_ADB_TCP_PORT = 5555
         const val DEFAULT_SOCKET = "chrome_devtools_remote"
     }
 }

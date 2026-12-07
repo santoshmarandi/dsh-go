@@ -161,6 +161,22 @@ void main() {
         await req.response.close();
         return;
       }
+      if (req.uri.path == '/plugins/agy-link/pool/complete-add' && req.method == 'POST') {
+        req.response
+          ..statusCode = 400
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode({'ok': false, 'phase': 'idle', 'code': 'no_active_flow'}));
+        await req.response.close();
+        return;
+      }
+      if (req.uri.path == '/plugins/agy-link/cli/install' && req.method == 'POST') {
+        req.response
+          ..statusCode = 200
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode({'ok': true, 'bin': '/root/.local/bin/agy', 'version': '1.5.25'}));
+        await req.response.close();
+        return;
+      }
       req.response.statusCode = 404;
       await req.response.close();
     });
@@ -184,6 +200,14 @@ void main() {
     final ok = await container.read(agyLinkProvider.notifier).setConfig('enabled', false);
     expect(ok, isTrue);
     expect(container.read(agyLinkProvider).snapshot?.enabled, isFalse);
+
+    final addOk = await container.read(agyLinkProvider.notifier).completeAddAccount('bad');
+    expect(addOk, isFalse);
+    expect(container.read(agyLinkProvider).error, 'no_active_flow');
+
+    final installRes = await container.read(agyLinkProvider.notifier).installCli();
+    expect(installRes?['ok'], isTrue);
+    expect(installRes?['version'], '1.5.25');
   });
 
   testWidgets(
@@ -276,6 +300,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Antigravity'), findsWidgets);
+    expect(find.text('安装 Antigravity CLI (agy)'), findsOneWidget);
     expect(find.text('Primary Account'), findsOneWidget);
     expect(find.text('主账号 · G:85%'), findsOneWidget);
 

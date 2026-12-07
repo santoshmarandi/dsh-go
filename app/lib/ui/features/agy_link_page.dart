@@ -120,6 +120,31 @@ class AgyLinkPage extends ConsumerWidget {
                 trailing: StatusChip(label: statusLabel, tone: statusTone),
                 onTap: st.busy ? null : () => unawaited(ctrl.refresh()),
               ),
+              if (s.bin == null)
+                ListPageRow(
+                  icon: AppIcons.add,
+                  title: t('安装 Antigravity CLI (agy)', 'Install Antigravity CLI (agy)'),
+                  subtitle: t('从官方源自动下载并配置适配当前架构的 agy 可执行文件 (~99 MB)', 'Download official agy CLI binary for this device (~99 MB)'),
+                  trailing: st.busy
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : null,
+                  onTap: st.busy
+                      ? null
+                      : () async {
+                          final res = await ctrl.installCli();
+                          if (context.mounted) {
+                            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  res?['ok'] == true
+                                      ? t('agy CLI 安装完成 (${res?['version'] ?? ''})', 'Installed agy CLI (${res?['version'] ?? ''})')
+                                      : (ref.read(agyLinkProvider).error ?? t('安装 agy CLI 失败', 'Failed to install agy CLI')),
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                ),
               ListPageRow(
                 icon: AppIcons.power,
                 title: t('启用 Antigravity 模型', 'Enable Antigravity Provider'),
@@ -345,6 +370,7 @@ class AgyLinkPage extends ConsumerWidget {
 
   Future<void> _startOAuthAdd(BuildContext context, WidgetRef ref, bool zh) async {
     final ctrl = ref.read(agyLinkProvider.notifier);
+    final beforeCount = ref.read(agyLinkProvider).snapshot?.accounts.length ?? 0;
     final url = await ctrl.beginAddAccount();
     if (!context.mounted) return;
     if (url == null || url.isEmpty) {
@@ -354,60 +380,25 @@ class AgyLinkPage extends ConsumerWidget {
       return;
     }
     unawaited(launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication));
-    final controller = TextEditingController();
     final submitted = await showAppDialog<String>(
       context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(zh ? '完成 Google OAuth 登录' : 'Complete Google OAuth'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              zh
-                  ? '已在浏览器打开授权页；授权后若未自动回环捕获，请把浏览器跳转后的完整 URL 或 code 粘贴到下方：'
-                  : 'Browser opened for Google sign-in. If callback is not captured automatically, paste the final redirect URL or code below:',
-            ),
-            const SizedBox(height: 10),
-            TextButton.icon(
-              onPressed: () {
-                unawaited(Clipboard.setData(ClipboardData(text: url)));
-              },
-              icon: const Icon(AppIcons.copy, size: 16),
-              label: Text(zh ? '复制授权链接' : 'Copy OAuth URL'),
-            ),
-            TextField(
-              controller: controller,
-              decoration: InputDecoration(
-                hintText: 'http://localhost:.../?code=...',
-                labelText: zh ? '回调 URL 或授权码' : 'Callback URL or code',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              unawaited(ctrl.cancelAddAccount());
-              Navigator.pop(dialog);
-            },
-            child: Text(zh ? '取消' : 'Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialog, controller.text.trim()),
-            child: Text(zh ? '提交' : 'Submit'),
-          ),
-        ],
-      ),
+      builder: (_) => _OAuthLoginDialog(url: url, zh: zh, initialAccountCount: beforeCount),
     );
-    controller.dispose();
+    if (!context.mounted) return;
+    if (submitted == '__auto_done__') {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text(zh ? '账号添加成功' : 'Account added')),
+      );
+      return;
+    }
     if (submitted != null && submitted.isNotEmpty) {
       final ok = await ctrl.completeAddAccount(submitted);
-      if (context.mounted) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          SnackBar(content: Text(ok ? (zh ? '账号添加成功' : 'Account added') : (ref.read(agyLinkProvider).error ?? (zh ? '授权失败' : 'Auth failed')))),
-        );
-      }
+      if (!context.mounted) return;
+      final afterCount = ref.read(agyLinkProvider).snapshot?.accounts.length ?? 0;
+      final succeeded = ok || afterCount > beforeCount;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text(succeeded ? (zh ? '账号添加成功' : 'Account added') : (ref.read(agyLinkProvider).error ?? (zh ? '授权失败' : 'Auth failed')))),
+      );
     }
   }
 
@@ -441,8 +432,8 @@ class AgyLinkPage extends ConsumerWidget {
     );
     final token = tokenCtrl.text.trim();
     final alias = aliasCtrl.text.trim();
-    tokenCtrl.dispose();
-    aliasCtrl.dispose();
+    unawaited(Future<void>.delayed(const Duration(milliseconds: 450), tokenCtrl.dispose));
+    unawaited(Future<void>.delayed(const Duration(milliseconds: 450), aliasCtrl.dispose));
     if (ok == true && token.isNotEmpty) {
       final success = await ref.read(agyLinkProvider.notifier).importRefreshToken(token, alias: alias.isEmpty ? null : alias);
       if (context.mounted) {
@@ -476,8 +467,8 @@ class AgyLinkPage extends ConsumerWidget {
     );
     final apiKey = keyCtrl.text.trim();
     final alias = aliasCtrl.text.trim();
-    keyCtrl.dispose();
-    aliasCtrl.dispose();
+    unawaited(Future<void>.delayed(const Duration(milliseconds: 450), keyCtrl.dispose));
+    unawaited(Future<void>.delayed(const Duration(milliseconds: 450), aliasCtrl.dispose));
     if (ok == true && apiKey.isNotEmpty) {
       await ref.read(agyLinkProvider.notifier).geminiKeyAction('add', {
         'apiKey': apiKey,
@@ -736,10 +727,114 @@ class AgyLinkPage extends ConsumerWidget {
         ],
       ),
     );
-    controller.dispose();
+    unawaited(Future<void>.delayed(const Duration(milliseconds: 450), controller.dispose));
     if (res != null) {
       await onSave(res);
     }
+  }
+}
+
+class _OAuthLoginDialog extends ConsumerStatefulWidget {
+  const _OAuthLoginDialog({
+    required this.url,
+    required this.zh,
+    required this.initialAccountCount,
+  });
+
+  final String url;
+  final bool zh;
+  final int initialAccountCount;
+
+  @override
+  ConsumerState<_OAuthLoginDialog> createState() => _OAuthLoginDialogState();
+}
+
+class _OAuthLoginDialogState extends ConsumerState<_OAuthLoginDialog> {
+  final TextEditingController _controller = TextEditingController();
+  Timer? _pollTimer;
+  bool _closed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _pollTimer = Timer.periodic(const Duration(milliseconds: 1500), (_) {
+      if (!mounted || _closed) return;
+      unawaited(_checkAutoComplete());
+    });
+  }
+
+  Future<void> _checkAutoComplete() async {
+    await ref.read(agyLinkProvider.notifier).refresh(quiet: true);
+    if (!mounted || _closed) return;
+    final snap = ref.read(agyLinkProvider).snapshot;
+    if (snap == null) return;
+    final done = snap.poolAuth.phase == 'done' || snap.accounts.length > widget.initialAccountCount;
+    if (done) {
+      _closed = true;
+      _pollTimer?.cancel();
+      Navigator.of(context).pop('__auto_done__');
+    }
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final zh = widget.zh;
+    final phase = ref.watch(agyLinkProvider.select((s) => s.snapshot?.poolAuth.phase ?? 'waiting'));
+    return AlertDialog(
+      title: Text(zh ? '完成 Google OAuth 登录' : 'Complete Google OAuth'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            phase == 'exchanging'
+                ? (zh ? '已捕获回调，正在交换令牌…' : 'Callback received, exchanging tokens…')
+                : (zh
+                    ? '已在浏览器打开授权页；在浏览器完成登录会自动同步，也可手动粘贴回调 URL 或授权码：'
+                    : 'Browser opened for Google sign-in. Completing in Chrome will sync automatically, or paste the redirect URL / code below:'),
+          ),
+          const SizedBox(height: 10),
+          TextButton.icon(
+            onPressed: () => unawaited(Clipboard.setData(ClipboardData(text: widget.url))),
+            icon: const Icon(AppIcons.copy, size: 16),
+            label: Text(zh ? '复制授权链接' : 'Copy OAuth URL'),
+          ),
+          TextField(
+            controller: _controller,
+            decoration: InputDecoration(
+              hintText: 'http://localhost:.../?code=...',
+              labelText: zh ? '回调 URL 或授权码' : 'Callback URL or code',
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () {
+            _closed = true;
+            _pollTimer?.cancel();
+            unawaited(ref.read(agyLinkProvider.notifier).cancelAddAccount());
+            Navigator.pop(context);
+          },
+          child: Text(zh ? '取消' : 'Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            _closed = true;
+            _pollTimer?.cancel();
+            Navigator.pop(context, _controller.text.trim());
+          },
+          child: Text(zh ? '提交' : 'Submit'),
+        ),
+      ],
+    );
   }
 }
 
