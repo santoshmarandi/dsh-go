@@ -85,7 +85,7 @@ class ChromeCdpForwarder(private val context: Context) {
         }
 
         val srv = try {
-            ServerSocket(cleanPort, 16, InetAddress.getLoopbackAddress())
+            ServerSocket(cleanPort, 16, InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)))
         } catch (e: Exception) {
             runCatching { adb.disconnect() }
             val msg = "Could not bind 127.0.0.1:$cleanPort (${e.message ?: e.javaClass.simpleName})"
