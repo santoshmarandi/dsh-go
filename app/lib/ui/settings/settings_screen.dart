@@ -35,6 +35,8 @@ import '../engine_settings/engine_settings_hub.dart';
 import '../engine_settings/web_search_page.dart';
 import 'media_settings_page.dart';
 import 'stargazer_plaque.dart' show StargazerHubPill;
+import '../features/agy_link_page.dart';
+import '../features/chrome_cdp_page.dart';
 import '../features/feature_catalog.dart' show communityPage;
 import '../features/feature_format.dart' show permissionName;
 import '../features/permission_page.dart';
@@ -204,6 +206,18 @@ class SettingsScreen extends ConsumerWidget {
               tint: SettingsHues.abilities,
               spot: SettingsIndex.entry(SettingsPageId.media),
               onTap: () => _push(context, const MediaSettingsPage()),
+            ),
+            SettingsTile(
+              icon: AppIcons.bot,
+              tint: SettingsHues.abilities,
+              spot: SettingsIndex.entry(SettingsPageId.agyLink),
+              onTap: () => _push(context, const AgyLinkPage()),
+            ),
+            SettingsTile(
+              icon: AppIcons.browser,
+              tint: SettingsHues.abilities,
+              spot: SettingsIndex.entry(SettingsPageId.chromeCdp),
+              onTap: () => _push(context, const ChromeCdpPage()),
             ),
             if (ref.watch(operatingSystemProvider) == 'ohos') const LinuxEnvironmentTile(tint: SettingsHues.abilities),
             SettingsTile(

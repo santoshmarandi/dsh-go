@@ -616,6 +616,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 if (!safe && !speechOverlay) {
                     log("[dsh-app] voice input overlay not written; the voice model keeps DSH's defaults", "system")
                 }
+                val cdpOverlay = !safe && ChromeCdpGuest.writeFiles(app, installer.rootfs)
+                if (!safe && !cdpOverlay) {
+                    log("[dsh-app] Chrome CDP overlay not written; built-in cdp_* tools are unavailable", "system")
+                }
+                val agyOverlay = !safe && AgyLinkGuest.writeFiles(app, installer.rootfs)
+                if (!safe && !agyOverlay) {
+                    log("[dsh-app] Antigravity (agy-link) overlay not written; built-in agy-link is unavailable", "system")
+                }
                 if (pendingPhoneStorage && !storage) log("[dsh-app] phone storage requested but permission not granted", "system")
                 val env = LinkedHashMap<String, String>()
                 env["TZ"] = java.util.TimeZone.getDefault().id
@@ -681,6 +689,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 val direct = directEngine()
                 val tawc = tawcEngine()
                 p.start(env, if (storage) PhoneStorage.binds() else emptyList(), safe, phone, direct.requested, direct.failed, searchOverlay, authOverlay, speechOverlay,
+                    cdpOverlay = cdpOverlay, agyOverlay = agyOverlay,
                     tawcEngine = tawc.saved == true, tawcFailed = tawc.failed) { actualDirect ->
                     // SafeMode.prepare writes its own briefing; leave the original home untouched.
                     if (!safe) GuestSetup.writeAgentsMd(

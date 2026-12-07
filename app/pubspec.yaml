@@ -176,6 +176,13 @@ flutter:
     # Engine-side subscription sign-in, copied by runtime/AppAuthGuest.kt.
     - assets/engine/auth/
     - assets/engine/auth/siwc/
+    # Engine-side Chrome CDP & Antigravity (agy-link) built-in features.
+    - assets/engine/chrome-cdp/
+    - assets/engine/chrome-cdp/lib/
+    - assets/engine/agy-link/
+    - assets/engine/agy-link/dist/
+    - assets/engine/agy-link/assets/
+    - assets/engine/agy-link/locale/
     # 社区 hub content shipped with the app (lib/state/community_state.dart),
     # shown until a newer community.json is fetched.
     - assets/community/

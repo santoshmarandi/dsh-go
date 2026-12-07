@@ -11,7 +11,9 @@ import '../../engine_settings/runtime_settings_pages.dart';
 import '../../engine_settings/subagent_settings_page.dart';
 import '../../engine_settings/web_search_page.dart';
 import '../../features/agent_presets_page.dart';
+import '../../features/agy_link_page.dart';
 import '../../features/all_features_page.dart';
+import '../../features/chrome_cdp_page.dart';
 import '../../features/permission_page.dart';
 import '../../pets/pet_settings_page.dart';
 import '../../phone/always_allow_page.dart';
@@ -80,6 +82,8 @@ Widget settingsPage(SettingsPageId id, {String? sessionId}) => switch (id) {
   SettingsPageId.shell => const ShellSettingsPage(),
   SettingsPageId.webSearch => const WebSearchSettingsPage(),
   SettingsPageId.media => const MediaSettingsPage(),
+  SettingsPageId.agyLink => const AgyLinkPage(),
+  SettingsPageId.chromeCdp => const ChromeCdpPage(),
   SettingsPageId.pluginInventory => const PluginInventoryPage(),
   SettingsPageId.plugins => const PluginsScreen(),
   SettingsPageId.allFeatures => const AllFeaturesPage(),

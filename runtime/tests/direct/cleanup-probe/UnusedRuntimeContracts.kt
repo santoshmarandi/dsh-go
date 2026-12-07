@@ -18,3 +18,11 @@ object AppAuthGuest {
     fun file(root: File): File = File(root, "missing-auth-overlay")
     fun launchArg(arg: String): String? = null
 }
+object ChromeCdpGuest {
+    fun file(root: File): File = File(root, "missing-cdp-overlay")
+    fun launchArg(arg: String): String? = null
+}
+object AgyLinkGuest {
+    fun file(root: File): File = File(root, "missing-agy-overlay")
+    fun launchArg(arg: String): String? = null
+}

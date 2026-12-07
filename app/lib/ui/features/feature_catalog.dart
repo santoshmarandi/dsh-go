@@ -38,6 +38,8 @@ import '../terminal/terminal_page.dart';
 import '../theme/app_icons.dart';
 import '../web/web_target.dart';
 import '../workspace/workspaces_page.dart';
+import 'agy_link_page.dart';
+import 'chrome_cdp_page.dart';
 import 'feature_widgets.dart' show openSessionInChat;
 import 'jobs_page.dart';
 import 'permission_page.dart';
@@ -380,6 +382,20 @@ final featureSections = <FeatureSection>[
       summary: (l10n) => l10n.catalogWebSummary,
       icon: AppIcons.webApp,
       web: const DshWebTarget(),
+    ),
+    FeatureItem.localized(
+      id: 'chrome-cdp',
+      title: (_) => 'Chrome CDP',
+      summary: (l10n) => l10n.localeName.startsWith('zh') ? '直连 Chrome DevTools 操控网页' : 'Direct Chrome CDP browser control',
+      icon: AppIcons.browser,
+      native: (_) => const ChromeCdpPage(),
+    ),
+    FeatureItem.localized(
+      id: 'agy-link',
+      title: (_) => 'Antigravity',
+      summary: (l10n) => l10n.localeName.startsWith('zh') ? 'Google Antigravity 账号池与模型桥接' : 'Antigravity accounts, quota & models',
+      icon: AppIcons.bot,
+      native: (_) => const AgyLinkPage(),
     ),
   ]),
   // The same pages as in 设置 (one home, one name), for people who look

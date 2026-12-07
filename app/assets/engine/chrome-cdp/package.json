@@ -1,0 +1,61 @@
+{
+  "name": "local-chrome-cdp",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Direct Chrome DevTools Protocol (CDP) browser control tools for DSH Go and Antigravity without Phone Control UI.",
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": ">=0.2.1-rc.2 <0.3.0-0"
+  },
+  "engines": {
+    "node": ">=22.19",
+    "dsh": ">=0.2.1-rc.2 <0.3.0-0"
+  },
+  "dshGo": {
+    "v": 1,
+    "title": {
+      "zh": "Chrome CDP",
+      "en": "Chrome CDP"
+    },
+    "icon": "globe",
+    "contributes": {
+      "composer.strip": [
+        {
+          "id": "cdpStatusStrip",
+          "icon": "globe",
+          "panel": "cdpPanel"
+        }
+      ],
+      "panels": [
+        {
+          "id": "cdpPanel",
+          "title": {
+            "zh": "Chrome CDP",
+            "en": "Chrome CDP"
+          },
+          "icon": "globe",
+          "placement": [
+            "features",
+            "plugin"
+          ],
+          "presentation": "sheet"
+        }
+      ]
+    }
+  }
+}

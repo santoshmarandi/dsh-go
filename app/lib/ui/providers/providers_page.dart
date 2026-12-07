@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/account_state.dart';
+import '../../state/agy_link_state.dart';
 import '../../state/connection_state.dart';
 import '../../state/models_state.dart';
 import '../../state/providers_state.dart';
@@ -19,6 +20,7 @@ import '../common/app_dialog.dart';
 import '../common/list_page_row.dart';
 import '../common/read_list_status.dart';
 import '../common/status_chip.dart';
+import '../features/agy_link_page.dart';
 import '../features/feature_kit.dart';
 import '../features/feature_widgets.dart';
 import '../onboarding/api_key_page.dart' show maskApiKey;
@@ -70,6 +72,7 @@ class ProvidersPage extends ConsumerWidget {
         const NewChatDefaultsCard(),
         _OfficialAccounts(openAi: official, openAiReady: officialReady),
         if (legacy.isNotEmpty) _SubscriptionAccounts(statuses: legacy),
+        const _AntigravityProviderCard(),
         if (view.value?.supported == false)
           FeatureMessage(
             icon: AppIcons.unsupported,
@@ -417,6 +420,46 @@ class _ProviderRow extends StatelessWidget {
         trailing: ProviderDot(view.tone),
         chevron: onTap != null,
         onTap: onTap,
+      ),
+    );
+  }
+}
+
+class _AntigravityProviderCard extends ConsumerWidget {
+  const _AntigravityProviderCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final agy = ref.watch(agyLinkProvider);
+    final s = agy.snapshot;
+    if (!agy.supported || s == null) return const SizedBox.shrink();
+    final zh = context.l10n.localeName.startsWith('zh');
+    final tone = !s.enabled
+        ? StatusTone.idle
+        : s.ready
+            ? StatusTone.ok
+            : StatusTone.warn;
+    final sub = !s.enabled
+        ? (zh ? '已停用' : 'Disabled')
+        : s.dormantReason != null && s.authMode != 'gemini_api_key'
+            ? s.dormantReason!
+            : zh
+                ? '${s.accounts.where((a) => a.enabled).length} 个账号 · ${s.catalogModels.length} 个模型'
+                : '${s.accounts.where((a) => a.enabled).length} accounts · ${s.catalogModels.length} models';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: ListPageCard(
+        title: 'Antigravity (Built-in)',
+        children: [
+          ListPageRow(
+            leading: const Monogram('Antigravity', letter: 'A'),
+            title: 'Antigravity',
+            subtitle: sub,
+            trailing: ProviderDot(tone),
+            chevron: true,
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AgyLinkPage())),
+          ),
+        ],
       ),
     );
   }
